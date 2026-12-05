@@ -52,6 +52,7 @@ class _PantallaReproduccionState extends State<PantallaReproduccion>
         if (cancion == null) return const Scaffold();
 
         final pantalla = MediaQuery.of(context).size;
+        final favorita = c.listas.esFavorita(cancion.data);
 
         return Scaffold(
           extendBodyBehindAppBar: true,
@@ -94,28 +95,44 @@ class _PantallaReproduccionState extends State<PantallaReproduccion>
                       const SizedBox(height: 56),
                       _construirCaratula(context, cancion, pantalla),
                       const SizedBox(height: 28),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          cancion.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          nombreArtista(cancion),
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyLarge
-                              ?.copyWith(color: Colors.white70),
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  cancion.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  nombreArtista(cancion),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyLarge
+                                      ?.copyWith(color: Colors.white70),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            iconSize: 30,
+                            icon: Icon(
+                              favorita ? Icons.favorite : Icons.favorite_border,
+                              color: favorita ? Colors.redAccent : Colors.white70,
+                            ),
+                            onPressed: () =>
+                                c.listas.alternarFavorita(cancion.data),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 16),
                       _BarraProgreso(reproductor: c.reproductor),

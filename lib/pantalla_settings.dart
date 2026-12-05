@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'settings.dart';
+import 'text.dart';
 
 class PantallaAjustes extends StatelessWidget {
   const PantallaAjustes({super.key, required this.ajustes});
@@ -13,47 +14,64 @@ class PantallaAjustes extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
           children: [
-            const _Titulo('Tema'),
+            _Titulo(textos.tema),
             _Panel(
               child: SwitchListTile(
                 secondary: const Icon(Icons.dark_mode),
-                title: const Text('Modo oscuro'),
+                title: Text(textos.modoOscuro),
                 value: ajustes.temaOscuro,
                 onChanged: ajustes.cambiarTemaOscuro,
               ),
             ),
             const SizedBox(height: 24),
-            const _Titulo('Carátula al reproducir'),
+            _Titulo(textos.caratulaAlReproducir),
             _Panel(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
                     SegmentedButton<bool>(
-                      segments: const [
+                      segments: [
                         ButtonSegment(
                           value: true,
-                          icon: Icon(Icons.album),
-                          label: Text('Vinilo'),
+                          icon: const Icon(Icons.album),
+                          label: Text(textos.vinilo),
                         ),
                         ButtonSegment(
                           value: false,
-                          icon: Icon(Icons.crop_square),
-                          label: Text('Cuadrada'),
+                          icon: const Icon(Icons.crop_square),
+                          label: Text(textos.cuadrada),
                         ),
                       ],
                       selected: {ajustes.vinilo},
                       onSelectionChanged: (seleccion) =>
                           ajustes.cambiarVinilo(seleccion.first),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      ajustes.vinilo
-                          ? 'La carátula es circular, con aro, y gira mientras suena la canción.'
-                          : 'La carátula se muestra como una foto cuadrada, sin giro.',
-                      style: const TextStyle(color: Colors.white70),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            _Titulo(textos.idiomaTitulo),
+            _Panel(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: SegmentedButton<Idioma>(
+                  segments: const [
+                    ButtonSegment(
+                      value: Idioma.es,
+                      icon: Icon(Icons.language),
+                      label: Text('Español'),
+                    ),
+                    ButtonSegment(
+                      value: Idioma.en,
+                      icon: Icon(Icons.language),
+                      label: Text('English'),
                     ),
                   ],
+                  selected: {ajustes.idioma},
+                  onSelectionChanged: (seleccion) =>
+                      ajustes.cambiarIdioma(seleccion.first),
                 ),
               ),
             ),

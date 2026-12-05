@@ -4,31 +4,36 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:on_audio_query_forked/on_audio_query.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'carpeta.dart';
-import 'control_audio.dart';
 import 'settings.dart';
+import 'carpeta.dart';
+import 'list_reproduccion.dart';
+import 'control_audio.dart';
+import 'text.dart';
 
 enum Orden { nombreAsc, nombreDesc, fechaReciente, fechaAntigua }
 
 String nombreArtista(SongModel c) {
   final a = c.artist;
-  return (a == null || a == '<unknown>') ? 'Artista desconocido' : a;
+  return (a == null || a == '<unknown>') ? textos.artistaDesconocido : a;
 }
 
 class ControladorMusica extends ChangeNotifier {
-  ControladorMusica(this._manejador, this.ajustes) {
+  ControladorMusica(this._manejador, this.ajustes, this.listas) {
     _suscripcionIndice = reproductor.currentIndexStream.listen((i) {
       if (i != null && i >= 0 && i < _cola.length) {
         actual = _cola[i];
         notifyListeners();
       }
     });
-    // Si cambias aleatorio desde la notificación, la pantalla se entera.
+    // Si cambias aleatorio desde la notificación, o algo en las listas,
+    // las pantallas se enteran.
     _manejador.aleatorio.addListener(notifyListeners);
+    listas.addListener(notifyListeners);
   }
 
   final ManejadorAudio _manejador;
   final Ajustes ajustes;
+  final GestorListas listas;
   final OnAudioQuery _consulta = OnAudioQuery();
   late final StreamSubscription<int?> _suscripcionIndice;
 
@@ -40,6 +45,7 @@ class ControladorMusica extends ChangeNotifier {
   List<SongModel> todas = [];
   List<SongModel> visibles = [];
   Carpeta raiz = Carpeta('Raíz', '');
+  Map<String, SongModel> _porRuta = {};
 
   String _busqueda = '';
   Orden _orden = Orden.nombreAsc;
@@ -69,6 +75,7 @@ class ControladorMusica extends ChangeNotifier {
         ignoreCase: true,
       );
       raiz = construirArbol(todas);
+      _porRuta = {for (final s in todas) s.data: s};
       _aplicarFiltro();
     }
 
@@ -76,8 +83,17 @@ class ControladorMusica extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---------- Filtrar y ordenar ----------
+  //Las canciones de una lista que siguen existiendo en el teléfono.
+  List<SongModel> cancionesDe(ListaReproduccion lista) {
+    final resultado = <SongModel>[];
+    for (final ruta in lista.rutas) {
+      final cancion = _porRuta[ruta];
+      if (cancion != null) resultado.add(cancion);
+    }
+    return resultado;
+  }
 
+  //Filtrar y ordenar
   void buscar(String texto) {
     _busqueda = texto.trim().toLowerCase();
     _aplicarFiltro();
@@ -162,6 +178,7 @@ class ControladorMusica extends ChangeNotifier {
   void dispose() {
     _suscripcionIndice.cancel();
     _manejador.aleatorio.removeListener(notifyListeners);
+    listas.removeListener(notifyListeners);
     // OJO: no se destruye el reproductor, para que la música siga
     // sonando aunque cierres la pantalla de la app.
     super.dispose();

@@ -2,20 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:on_audio_query_forked/on_audio_query.dart';
 import 'settings.dart';
 import 'carpeta.dart';
+import 'components.dart';
 import 'controlador_music.dart';
 import 'style.dart';
+import 'list_reproduccion.dart';
 import 'control_audio.dart';
 import 'pantalla_settings.dart';
+import 'pantalla_list.dart';
 import 'pantalla_reproduccion.dart';
+import 'text.dart';
 
 class PantallaPrincipal extends StatefulWidget {
   const PantallaPrincipal({
     super.key,
     required this.manejador,
     required this.ajustes,
+    required this.listas,
   });
   final ManejadorAudio manejador;
   final Ajustes ajustes;
+  final GestorListas listas;
 
   @override
   State<PantallaPrincipal> createState() => _PantallaPrincipalState();
@@ -23,14 +29,17 @@ class PantallaPrincipal extends StatefulWidget {
 
 class _PantallaPrincipalState extends State<PantallaPrincipal> {
   late final ControladorMusica c =
-      ControladorMusica(widget.manejador, widget.ajustes);
+      ControladorMusica(widget.manejador, widget.ajustes, widget.listas);
+
+  // 0 = Canciones, 1 = Carpetas, 2 = Listas, 3 = Ajustes
   int _seccion = 0;
 
-  // Navegación y búsqueda de la pestaña Carpetas. Viven aquí (y no dentro
-  // de la pestaña) para poder manejar el botón de retroceso del teléfono.
+  // Navegación y búsqueda de Carpetas, y lista abierta en Listas. Viven aquí
+  // (y no dentro de cada pestaña) para poder manejar el botón de retroceso.
   final List<Carpeta> _subniveles = [];
   final TextEditingController _textoCarpetas = TextEditingController();
   String _busquedaCarpetas = '';
+  ListaReproduccion? _listaAbierta;
 
   @override
   void initState() {
@@ -68,21 +77,29 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
 
   @override
   Widget build(BuildContext context) {
-    const titulos = ['Mis canciones', 'Carpetas', 'Ajustes'];
-
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
-        // El retroceso del teléfono solo se intercepta en la pestaña
-        // Carpetas, cuando hay algo que deshacer (búsqueda o subcarpeta).
-        final puedeSalir = !(_seccion == 1 &&
-            (_subniveles.isNotEmpty || _busquedaCarpetas.isNotEmpty));
+        final titulos = [
+          textos.misCanciones,
+          textos.carpetas,
+          textos.listas,
+          textos.ajustes,
+        ];
+
+        // El retroceso del teléfono solo se intercepta cuando hay algo que
+        // deshacer: una búsqueda o subcarpeta (Carpetas), o una lista abierta.
+        final enCarpetas = _seccion == 1 &&
+            (_subniveles.isNotEmpty || _busquedaCarpetas.isNotEmpty);
+        final enListas = _seccion == 2 && _listaAbierta != null;
 
         return PopScope(
-          canPop: puedeSalir,
+          canPop: !(enCarpetas || enListas),
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
-            if (_busquedaCarpetas.isNotEmpty) {
+            if (enListas) {
+              setState(() => _listaAbierta = null);
+            } else if (_busquedaCarpetas.isNotEmpty) {
               setState(_limpiarBusquedaCarpetas);
             } else {
               _volver();
@@ -99,25 +116,25 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                       fontWeight: FontWeight.bold, fontSize: 26),
                 ),
                 actions: [
-                  if (_seccion != 2)
+                  if (_seccion <= 1)
                     PopupMenuButton<Orden>(
                       icon: const Icon(Icons.sort),
-                      tooltip: 'Ordenar',
+                      tooltip: textos.ordenar,
                       initialValue: c.orden,
                       onSelected: c.cambiarOrden,
-                      itemBuilder: (_) => const [
+                      itemBuilder: (_) => [
                         PopupMenuItem(
                             value: Orden.nombreAsc,
-                            child: Text('Nombre (A-Z)')),
+                            child: Text(textos.nombreAZ)),
                         PopupMenuItem(
                             value: Orden.nombreDesc,
-                            child: Text('Nombre (Z-A)')),
+                            child: Text(textos.nombreZA)),
                         PopupMenuItem(
                             value: Orden.fechaReciente,
-                            child: Text('Fecha: más recientes')),
+                            child: Text(textos.fechaRecientes)),
                         PopupMenuItem(
                             value: Orden.fechaAntigua,
-                            child: Text('Fecha: más antiguas')),
+                            child: Text(textos.fechaAntiguas)),
                       ],
                     ),
                 ],
@@ -133,21 +150,26 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                     selectedIndex: _seccion,
                     onDestinationSelected: (i) =>
                         setState(() => _seccion = i),
-                    destinations: const [
+                    destinations: [
                       NavigationDestination(
-                        icon: Icon(Icons.music_note_outlined),
-                        selectedIcon: Icon(Icons.music_note),
-                        label: 'Canciones',
+                        icon: const Icon(Icons.music_note_outlined),
+                        selectedIcon: const Icon(Icons.music_note),
+                        label: textos.canciones,
                       ),
                       NavigationDestination(
-                        icon: Icon(Icons.folder_outlined),
-                        selectedIcon: Icon(Icons.folder),
-                        label: 'Carpetas',
+                        icon: const Icon(Icons.folder_outlined),
+                        selectedIcon: const Icon(Icons.folder),
+                        label: textos.carpetas,
                       ),
                       NavigationDestination(
-                        icon: Icon(Icons.settings_outlined),
-                        selectedIcon: Icon(Icons.settings),
-                        label: 'Ajustes',
+                        icon: const Icon(Icons.library_music_outlined),
+                        selectedIcon: const Icon(Icons.library_music),
+                        label: textos.listas,
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.settings_outlined),
+                        selectedIcon: const Icon(Icons.settings),
+                        label: textos.ajustes,
                       ),
                     ],
                   ),
@@ -174,6 +196,12 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           onEntrar: _entrar,
           onVolver: _volver,
         )),
+        _conEstado(TabListas(
+          c: c,
+          abierta: _listaAbierta,
+          onAbrir: (lista) => setState(() => _listaAbierta = lista),
+          onVolver: () => setState(() => _listaAbierta = null),
+        )),
         PantallaAjustes(ajustes: widget.ajustes),
       ],
     );
@@ -190,44 +218,21 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Necesito permiso para ver tu música'),
+            Text(textos.necesitoPermiso),
             const SizedBox(height: 12),
-            FilledButton(
-                onPressed: c.iniciar, child: const Text('Dar permiso')),
+            FilledButton(onPressed: c.iniciar, child: Text(textos.darPermiso)),
           ],
         ),
       );
     }
     if (c.todas.isEmpty) {
-      return const Center(child: Text('No se encontraron canciones'));
+      return Center(child: Text(textos.sinCanciones));
     }
     return contenido;
   }
 }
 
-class _Tarjeta extends StatelessWidget {
-  const _Tarjeta({required this.child, this.resaltada = false});
-  final Widget child;
-  final bool resaltada;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-      child: Material(
-        color: resaltada
-            ? colorAcento.withValues(alpha: 0.18)
-            : Colors.white.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: child,
-      ),
-    );
-  }
-}
-
-// ---------------- Pestaña: Canciones ----------------
-
+// Pestaña de las canciones
 class _TabCanciones extends StatefulWidget {
   const _TabCanciones({required this.c});
   final ControladorMusica c;
@@ -256,7 +261,7 @@ class _TabCancionesState extends State<_TabCanciones> {
             controller: _texto,
             onChanged: c.buscar,
             decoration: InputDecoration(
-              hintText: 'Buscar por nombre o artista',
+              hintText: textos.buscarCancionesHint,
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _texto.text.isEmpty
                   ? null
@@ -279,12 +284,13 @@ class _TabCancionesState extends State<_TabCanciones> {
         ),
         Expanded(
           child: c.visibles.isEmpty
-              ? const Center(child: Text('Sin resultados'))
+              ? Center(child: Text(textos.sinResultados))
               : ListView.builder(
                   itemCount: c.visibles.length,
                   itemBuilder: (context, i) {
                     final cancion = c.visibles[i];
-                    return _FilaCancion(
+                    return FilaCancion(
+                      c: c,
                       cancion: cancion,
                       sonando: cancion.id == c.actual?.id,
                       onTap: () => _reproducir(context, c.visibles, i),
@@ -301,14 +307,13 @@ class _TabCancionesState extends State<_TabCanciones> {
     final ok = await widget.c.reproducirLista(lista, i);
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo reproducir esta canción')),
+        SnackBar(content: Text(textos.noSePudoReproducir)),
       );
     }
   }
 }
 
-// ---------------- Pestaña: Carpetas ----------------
-
+// Pestaña de carpetas
 class _TabCarpetas extends StatelessWidget {
   const _TabCarpetas({
     required this.c,
@@ -334,7 +339,6 @@ class _TabCarpetas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // La carpeta actual es la última de la lista; si está vacía, la raíz.
     final carpeta = subniveles.isEmpty ? c.raiz : subniveles.last;
     final buscando = busqueda.isNotEmpty;
 
@@ -355,8 +359,8 @@ class _TabCarpetas extends StatelessWidget {
             onChanged: onBuscar,
             decoration: InputDecoration(
               hintText: subniveles.isEmpty
-                  ? 'Buscar en todas las carpetas'
-                  : 'Buscar en ${carpeta.nombre}',
+                  ? textos.buscarEnTodas
+                  : textos.buscarEn(carpeta.nombre),
               prefixIcon: const Icon(Icons.search),
               suffixIcon: buscando
                   ? IconButton(
@@ -378,10 +382,10 @@ class _TabCarpetas extends StatelessWidget {
           ),
         ),
         if (subniveles.isNotEmpty)
-          _Tarjeta(
+          Tarjeta(
             child: ListTile(
               leading: const Icon(Icons.arrow_back),
-              title: const Text('Volver'),
+              title: Text(textos.volver),
               subtitle: Text(carpeta.ruta,
                   maxLines: 1, overflow: TextOverflow.ellipsis),
               onTap: onVolver,
@@ -398,13 +402,14 @@ class _TabCarpetas extends StatelessWidget {
 
   Widget _listaResultados(List<SongModel> resultados) {
     if (resultados.isEmpty) {
-      return const Center(child: Text('Sin resultados'));
+      return Center(child: Text(textos.sinResultados));
     }
     return ListView.builder(
       itemCount: resultados.length,
       itemBuilder: (context, i) {
         final cancion = resultados[i];
-        return _FilaCancion(
+        return FilaCancion(
+          c: c,
           cancion: cancion,
           sonando: cancion.id == c.actual?.id,
           onTap: () => c.reproducirLista(resultados, i),
@@ -419,20 +424,12 @@ class _TabCarpetas extends StatelessWidget {
       itemBuilder: (context, i) {
         if (i < subs.length) {
           final sub = subs[i];
-          return _Tarjeta(
+          return Tarjeta(
             child: ListTile(
-              leading: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: colorAcento.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.folder, color: colorAcento),
-              ),
+              leading: const IconoCuadrado(Icons.folder),
               title: Text(sub.nombre,
                   maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text('${sub.total} canciones'),
+              subtitle: Text(textos.numCanciones(sub.total)),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => onEntrar(sub),
             ),
@@ -440,49 +437,13 @@ class _TabCarpetas extends StatelessWidget {
         }
         final j = i - subs.length;
         final cancion = canciones[j];
-        return _FilaCancion(
+        return FilaCancion(
+          c: c,
           cancion: cancion,
           sonando: cancion.id == c.actual?.id,
           onTap: () => c.reproducirLista(canciones, j),
         );
       },
-    );
-  }
-}
-
-// ---------------- Fila de canción (compartida) ----------------
-
-class _FilaCancion extends StatelessWidget {
-  const _FilaCancion({
-    required this.cancion,
-    required this.sonando,
-    required this.onTap,
-  });
-
-  final SongModel cancion;
-  final bool sonando;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Tarjeta(
-      resaltada: sonando,
-      child: ListTile(
-        leading: MiniCaratula(id: cancion.id),
-        title: Text(
-          cancion.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: sonando ? colorAcento : null,
-            fontWeight: sonando ? FontWeight.bold : null,
-          ),
-        ),
-        subtitle: Text(nombreArtista(cancion),
-            maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: sonando ? Icon(Icons.equalizer, color: colorAcento) : null,
-        onTap: onTap,
-      ),
     );
   }
 }

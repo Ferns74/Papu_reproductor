@@ -44,8 +44,6 @@ papu_reprod/
 └── README.md
 ```
 
-Flutter también genera carpetas para otras plataformas (`ios`, `web`, `windows`...) que esta app no usa.
-
 ## Tecnologías
 
 Flutter, Dart, just_audio, audio_service, on_audio_query_forked, permission_handler y shared_preferences.

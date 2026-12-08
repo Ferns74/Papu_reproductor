@@ -16,29 +16,35 @@ Reproductor de música local para Android, hecho con Flutter. Reproduce los arch
 
 ```
 papu_reprod/
-├── android/                          Configuración nativa de Android
+├── android/                            Configuración nativa de Android
 │   └── app/src/main/
-│       ├── AndroidManifest.xml       Permisos, servicio de audio y nombre de la app
+│       ├── AndroidManifest.xml         Permisos, servicio de audio y nombre de la app
 │       └── res/
-│           ├── drawable/             Íconos del botón aleatorio de la notificación
-│           ├── mipmap-*/             Ícono de la app
-│           └── raw/keep.xml          Evita que Android borre los íconos al compilar
+│           ├── drawable/               Íconos del botón aleatorio de la notificación
+│           ├── mipmap-*/               Ícono de la app
+│           └── raw/keep.xml            Evita que Android borre los íconos al compilar
 ├── assets/
-│   ├── fonts/                        Fuente Roboto (Regular, Medium y Bold)
-│   └── icon/icono.png                Imagen base del ícono de la app
-├── lib/                              Código de la app (Dart)
-│   ├── main.dart                     Punto de entrada: ajustes, audio y tema
-│   ├── settings.dart                  Modo oscuro y estilo de carátula (se guardan en el teléfono)
-│   ├── carpeta.dart                  Árbol de carpetas armado con las rutas de las canciones
-│   ├── controlador_music.dart       Biblioteca, búsqueda, orden y cola de reproducción
-│   ├── style.dart                   Paletas de color, fondo degradado y carátulas pequeñas
-│   ├── control_audio.dart          Reproductor y controles de la notificación
-│   ├── pantalla_principal.dart       Pestañas Canciones, Carpetas y Ajustes, y mini reproductor
-│   ├── pantalla_reproduccion.dart    Pantalla completa de reproducción
-│   └── pantalla_settings.dart         Pantalla de ajustes
-├── pubspec.yaml                      Dependencias, versión, fuente e ícono
+│   ├── fonts/                          Fuente Roboto (Regular, Medium y Bold)
+│   └── icon/icono.png                  Imagen base del ícono de la app
+├── lib/                                Código de la app (Dart)
+│   ├── main.dart                       Punto de entrada: ajustes, listas, audio y tema
+│   ├── settings.dart                   Tema, estilo de carátula e idioma (se guardan en el teléfono)
+│   ├── carpeta.dart                    Árbol de carpetas armado con las rutas de las canciones
+│   ├── components.dart                 Piezas compartidas: tarjetas, fila de canción y selector de listas
+│   ├── controlador_music.dart          Biblioteca, búsqueda, orden y cola de reproducción
+│   ├── style.dart                      Paletas de color, fondo degradado y carátulas pequeñas
+│   ├── list_reproduccion.dart          Listas de reproducción y favoritos (se guardan en el teléfono)
+│   ├── control_audio.dart              Reproductor y controles de la notificación
+│   ├── pantalla_settings.dart          Pantalla de ajustes
+│   ├── pantalla_list.dart              Pestaña de listas de reproducción
+│   ├── pantalla_principal.dart         Pestañas Canciones, Carpetas, Listas y Ajustes; mini reproductor
+│   ├── pantalla_reproduccion.dart      Pantalla completa de reproducción
+│   └── text.dart                       Textos de la app en español e inglés
+├── pubspec.yaml                        Dependencias, versión, fuente e ícono
 └── README.md
 ```
+
+Flutter también genera carpetas para otras plataformas (`ios`, `web`, `windows`...) que esta app no usa.
 
 ## Tecnologías
 
@@ -46,4 +52,4 @@ Flutter, Dart, just_audio, audio_service, on_audio_query_forked, permission_hand
 
 ## Versión actual 
 
-1.1.0
+1.2.0
